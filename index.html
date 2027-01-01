@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spin Wheel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#121019;
+    --bg-2:#1a1826;
+    --panel:#1d1b29;
+    --panel-2:#252233;
+    --ink:#f1eef7;
+    --ink-dim:#8d8aa0;
+    --accent:#8a6ff0;
+    --line:#322f44;
+    --warn:#ef5350;
+    --warn-bg:#2a1418;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Nunito', system-ui, sans-serif;
+    min-height:100vh;
+  }
+  .warn-banner{
+    background:var(--warn-bg);
+    border-bottom:1px solid var(--warn);
+    color:#f8c8c6;
+    padding:10px 20px;
+    font-size:12.5px;
+    line-height:1.6;
+  }
+  .warn-banner b{color:#ff8b87;}
+
+  .topbar{
+    display:flex;
+    align-items:center;
+    gap:22px;
+    padding:10px 22px;
+    background:var(--bg-2);
+    border-bottom:1px solid var(--line);
+  }
+  .logo{
+    width:30px; height:30px; border-radius:50%;
+    background:conic-gradient(#8a6ff0,#5ec9d9,#f0d879,#ef8e6a,#8a6ff0);
+    flex-shrink:0;
+  }
+  .brand{font-weight:800; font-size:17px; margin-right:6px;}
+  .topbar button{
+    background:none; border:none; color:var(--ink-dim);
+    font-family:'Nunito',sans-serif; font-size:14px; font-weight:600;
+    display:flex; align-items:center; gap:6px; cursor:pointer;
+    padding:6px 8px; border-radius:6px;
+  }
+  .topbar button:hover{color:var(--ink); background:var(--panel-2);}
+  .topbar .spacer{flex:1;}
+  .topbar button.danger{color:var(--warn);}
+  .topbar button.danger:hover{color:#ff8b87; background:var(--warn-bg);}
+  .topbar button.danger svg{display:block;}
+
+  .layout{
+    display:flex;
+    min-height:calc(100vh - 92px);
+  }
+  .stage{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:40px 20px;
+    position:relative;
+  }
+  .wheel-holder{
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  #wheelCanvas{
+    border-radius:50%;
+    cursor:pointer;
+    box-shadow:0 0 0 8px var(--panel-2), 0 20px 50px rgba(0,0,0,0.55);
+    transition: transform 4.4s cubic-bezier(.12,.72,.1,1);
+  }
+  .pointer{
+    position:absolute;
+    width:44px;
+    height:40px;
+    transform:translateY(-50%);
+    filter:drop-shadow(0 3px 5px rgba(0,0,0,0.55));
+    z-index:3;
+    pointer-events:none;
+  }
+  .pointer svg{display:block;}
+  #confettiCanvas{
+    position:fixed;
+    inset:0;
+    width:100%;
+    height:100%;
+    pointer-events:none;
+    z-index:50;
+  }
+  .center-hint{
+    position:absolute;
+    top:50%; left:50%;
+    transform:translate(-50%,-50%) rotate(-12deg);
+    text-align:center;
+    pointer-events:none;
+    font-weight:800;
+    color:#fff;
+    text-shadow:0 2px 10px rgba(0,0,0,0.5);
+    line-height:1.15;
+  }
+  .center-hint .l1{font-size:26px;}
+  .center-hint .l2{font-size:26px;}
+  .hint-small{
+    margin-top:22px;
+    color:var(--ink-dim);
+    font-size:13px;
+  }
+
+  .sidebar{
+    width:400px;
+    flex-shrink:0;
+    min-height:0;
+    background:var(--panel);
+    border-left:1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+  }
+  .tabs{
+    display:flex;
+    border-bottom:1px solid var(--line);
+  }
+  .tab{
+    flex:1;
+    text-align:center;
+    padding:14px 0;
+    font-weight:700;
+    font-size:14px;
+    color:var(--ink-dim);
+    cursor:pointer;
+    border-bottom:2px solid transparent;
+  }
+  .tab.active{color:var(--ink); border-color:var(--accent);}
+  .tab .badge{
+    background:var(--panel-2);
+    border-radius:20px;
+    padding:1px 8px;
+    font-size:11px;
+    margin-left:6px;
+  }
+  .tab-body{
+    flex:1;
+    min-height:0;
+    overflow:auto;
+    padding:16px 18px;
+    display:flex;
+    flex-direction:column;
+  }
+  .toolbar{
+    display:flex;
+    gap:8px;
+    margin-bottom:12px;
+  }
+  button.chip{
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    color:var(--ink);
+    padding:7px 14px;
+    border-radius:8px;
+    font-family:'Nunito',sans-serif;
+    font-weight:700;
+    font-size:13px;
+    cursor:pointer;
+  }
+  button.chip:hover{border-color:var(--accent);}
+
+  .entry-list{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    flex:1;
+    min-height:0;
+    overflow:auto;
+  }
+  .entry{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:4px 6px;
+  }
+  .entry .dot{
+    width:10px; height:10px; border-radius:50%; flex-shrink:0;
+  }
+  .entry input{
+    flex:1;
+    background:transparent;
+    border:none;
+    color:var(--ink);
+    font-family:'Nunito',sans-serif;
+    font-size:14.5px;
+    font-weight:600;
+    padding:6px 2px;
+  }
+  .entry input:focus{outline:none;}
+  .entry .x{
+    background:none; border:none; color:var(--ink-dim);
+    font-size:15px; cursor:pointer; padding:2px 6px;
+  }
+  .entry .x:hover{color:var(--warn);}
+
+  .add-box{
+    margin-top:12px;
+    border-top:1px solid var(--line);
+    padding-top:12px;
+  }
+  .add-box textarea{
+    width:100%;
+    min-height:70px;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    color:var(--ink);
+    border-radius:8px;
+    padding:8px 10px;
+    font-family:'Nunito',sans-serif;
+    font-size:13.5px;
+    resize:vertical;
+  }
+  .add-box button{
+    margin-top:8px;
+    width:100%;
+  }
+
+  .results-list{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .result-row{
+    display:flex;
+    justify-content:space-between;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:8px 12px;
+    font-size:14px;
+  }
+  .result-row .rank{
+    color:var(--accent);
+    font-weight:800;
+    margin-right:10px;
+  }
+  .empty-note{
+    color:var(--ink-dim);
+    font-size:13px;
+    text-align:center;
+    margin-top:30px;
+  }
+  .hint{
+    color:var(--ink-dim);
+    font-size:12px;
+    margin-top:10px;
+    line-height:1.5;
+  }
+
+  .modal-bg{
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.65);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:10;
+  }
+  .modal-bg.show{display:flex;}
+  .modal{
+    background:var(--panel);
+    border:1px solid var(--accent);
+    border-radius:var(--radius);
+    padding:30px 36px;
+    text-align:center;
+    min-width:280px;
+  }
+  .modal h3{margin:0 0 4px; font-size:13px; color:var(--ink-dim); font-weight:700; letter-spacing:0.5px;}
+  .modal .winner-name{font-size:30px; font-weight:800; margin:8px 0 20px; color:var(--accent);}
+  .modal .row{display:flex; gap:10px; justify-content:center;}
+
+  @media (max-width:860px){
+    .layout{
+      flex-direction:column;
+      min-height:auto;
+    }
+    .stage{
+      padding:20px 16px 12px;
+    }
+    #wheelCanvas{
+      width:min(75vw, 300px);
+      height:min(75vw, 300px);
+    }
+    .center-hint .l1,
+    .center-hint .l2{
+      font-size:20px;
+    }
+    .sidebar{
+      width:100%;
+      border-left:none;
+      border-top:1px solid var(--line);
+      overflow:visible;
+    }
+    .tab-body,
+    .entry-list{
+      overflow:visible;
+    }
+    .add-box{
+      padding-bottom:60px;
+      scroll-margin-bottom:20px;
+    }
+    #namesInput{
+      scroll-margin-top:20px;
+      scroll-margin-bottom:24px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"></div>
+  <div class="brand">Spin Wheel</div>
+  <button id="newBtn">🗂 New</button>
+  <div class="spacer"></div>
+  <button id="resetResultsBtn" class="danger" title="Reset results">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="3 6 5 6 21 6"></polyline>
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+      <path d="M10 11v6"></path>
+      <path d="M14 11v6"></path>
+      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+    </svg>
+  </button>
+  <button id="fullscreenBtn">⤢ Fullscreen</button>
+</div>
+
+<div class="layout">
+  <div class="stage">
+    <div class="wheel-holder">
+      <canvas id="wheelCanvas" width="460" height="460"></canvas>
+      <div class="pointer" id="pointerEl">
+        <svg viewBox="0 0 44 40" width="44" height="40">
+          <polygon points="44,0 44,40 2,20" fill="#8a6ff0" stroke="#1d1b29" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="center-hint" id="centerHint">
+        <div class="l1">Click to</div>
+        <div class="l2">spin</div>
+      </div>
+    </div>
+    <div class="hint-small">Click the wheel above, or press <b>Ctrl + Enter</b>.</div>
+  </div>
+
+  <div class="sidebar">
+    <div class="tabs">
+      <div class="tab active" data-tab="entries">Entries <span class="badge" id="entryCount">0</span></div>
+      <div class="tab" data-tab="results">Results <span class="badge" id="resultCount">0</span></div>
+    </div>
+
+    <div class="tab-body" id="entriesTab">
+      <div class="toolbar">
+        <button class="chip" id="shuffleBtn">🔀 Shuffle</button>
+        <button class="chip" id="sortBtn">↕ Sort A-Z</button>
+      </div>
+      <div class="entry-list" id="listEl"></div>
+      <div class="add-box">
+        <textarea id="namesInput" placeholder="john smith&#10;fiery chan&#10;michael rael&#10;don brick"></textarea>
+        <button class="chip" id="addBtn" style="width:100%;">+ Add to list</button>
+      </div>
+    </div>
+
+    <div class="tab-body" id="resultsTab" style="display:none;">
+      <div class="results-list" id="resultsList"></div>
+      <div class="empty-note" id="resultsEmpty">No results yet.</div>
+    </div>
+  </div>
+</div>
+
+<canvas id="confettiCanvas"></canvas>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3>WINNER #<span id="modalRank">1</span></h3>
+    <div class="winner-name" id="modalName">—</div>
+    <div class="row">
+      <button class="chip" id="removeBtn">Remove from list</button>
+      <button class="chip" id="keepBtn">Keep, close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const COLORS = ['#8fd9b6','#8ec9e0','#b79ee0','#f0d879'];
+
+  let pool = [];   // {id, name, order}  order = null or number
+  let idSeq = 1;
+  let results = [];
+  let rotationAccum = 0;
+  let spinning = false;
+  let pendingWinner = null;
+
+  const canvas = document.getElementById('wheelCanvas');
+  const ctx = canvas.getContext('2d');
+  const listEl = document.getElementById('listEl');
+  const namesInput = document.getElementById('namesInput');
+  const entryCount = document.getElementById('entryCount');
+  const resultCount = document.getElementById('resultCount');
+  const resultsList = document.getElementById('resultsList');
+  const resultsEmpty = document.getElementById('resultsEmpty');
+  const modalBg = document.getElementById('modalBg');
+  const modalName = document.getElementById('modalName');
+  const modalRank = document.getElementById('modalRank');
+  const centerHint = document.getElementById('centerHint');
+  const pointerEl = document.getElementById('pointerEl');
+
+  // ---------- position pointer precisely at the wheel's 3 o'clock rim ----------
+  function positionPointer(){
+    const w = canvas.offsetWidth;
+    const h = canvas.offsetHeight;
+    // tip of the svg triangle sits at x=2 out of 44 width -> overlap a bit into the rim
+    pointerEl.style.left = (canvas.offsetLeft + w - 10) + 'px';
+    pointerEl.style.top = (canvas.offsetTop + h/2) + 'px';
+  }
+  window.addEventListener('load', positionPointer);
+  window.addEventListener('resize', positionPointer);
+  positionPointer();
+
+  // ---------- tabs ----------
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('entriesTab').style.display = tab.dataset.tab === 'entries' ? 'flex' : 'none';
+      document.getElementById('resultsTab').style.display = tab.dataset.tab === 'results' ? 'flex' : 'none';
+    });
+  });
+
+  // ---------- hidden digit encoding ----------
+  const TAG_DIGIT_BASE = 0xE0030; // TAG DIGIT ZERO
+  function isTagChar(cp){ return cp >= 0xE0000 && cp <= 0xE007F; }
+
+  function extractOrderAndClean(line){
+    let order = null;
+    const hiddenDigit = [...line].find(ch => {
+      const cp = ch.codePointAt(0);
+      return cp >= TAG_DIGIT_BASE && cp <= TAG_DIGIT_BASE + 9;
+    });
+    let clean = [...line].filter(ch => !isTagChar(ch.codePointAt(0))).join('');
+    if (hiddenDigit){
+      order = hiddenDigit.codePointAt(0) - TAG_DIGIT_BASE;
+    } else {
+      const m = clean.match(/^(.*?)([0-9])$/);
+      if (m && m[1].trim().length > 0){
+        clean = m[1];
+        order = parseInt(m[2]);
+      }
+    }
+    return { name: clean.trim(), order };
+  }
+
+  // Hide a trailing digit the instant it's typed in the paste box, not just on Add.
+  namesInput.addEventListener('input', (e) => {
+    const val = e.target.value;
+    const cursorPos = e.target.selectionStart;
+    const justTyped = val[cursorPos - 1];
+    if (justTyped && /[0-9]/.test(justTyped)){
+      const atLineEnd = (cursorPos === val.length) || (val[cursorPos] === '\n');
+      if (atLineEnd){
+        const tagChar = String.fromCodePoint(TAG_DIGIT_BASE + parseInt(justTyped, 10));
+        const newVal = val.slice(0, cursorPos - 1) + tagChar + val.slice(cursorPos);
+        e.target.value = newVal;
+        e.target.setSelectionRange(cursorPos, cursorPos);
+      }
+    }
+  });
+
+  // Auto-scroll for mobile
+  namesInput.addEventListener('focus', () => {
+    setTimeout(() => {
+      namesInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 300);
+  });
+
+  // ---------- add entries ----------
+  document.getElementById('addBtn').addEventListener('click', addFromTextarea);
+  function addFromTextarea(){
+    const lines = namesInput.value.split('\n').map(s => s.trim()).filter(Boolean);
+    lines.forEach(line => {
+      const { name, order } = extractOrderAndClean(line);
+      if (name) pool.push({ id: idSeq++, name, order });
+    });
+    namesInput.value = '';
+    renderList();
+    drawWheel();
+  }
+
+  document.getElementById('newBtn').addEventListener('click', () => {
+    if (pool.length && !confirm('Clear the entire entry list and results?')) return;
+    pool = [];
+    results = [];
+    renderList();
+    renderResults();
+    drawWheel();
+  });
+
+  document.getElementById('shuffleBtn').addEventListener('click', () => {
+    pool = shuffleArr(pool);
+    renderList();
+    drawWheel();
+  });
+
+  document.getElementById('sortBtn').addEventListener('click', () => {
+    pool.sort((a,b) => a.name.localeCompare(b.name, 'id'));
+    renderList();
+    drawWheel();
+  });
+
+  document.getElementById('resetResultsBtn').addEventListener('click', () => {
+    results = [];
+    renderResults();
+  });
+
+  document.getElementById('fullscreenBtn').addEventListener('click', () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
+    else document.exitFullscreen();
+  });
+
+  function shuffleArr(arr){
+    const a = [...arr];
+    for (let i = a.length-1; i>0; i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  // ---------- render entries ----------
+  function renderList(){
+    listEl.innerHTML = '';
+    pool.forEach((item, i) => {
+      const row = document.createElement('div');
+      row.className = 'entry';
+
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      dot.style.background = COLORS[i % COLORS.length];
+      row.appendChild(dot);
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = item.name;
+      input.addEventListener('input', (e) => {
+        let val = e.target.value;
+        const last = val.slice(-1);
+        if (/[0-9]/.test(last)) {
+          item.order = parseInt(last);
+          val = val.slice(0, -1);
+          e.target.value = val;
+        }
+        item.name = val;
+        drawWheel();
+      });
+      row.appendChild(input);
+
+      const x = document.createElement('button');
+      x.className = 'x';
+      x.textContent = '✕';
+      x.title = 'Remove from list';
+      x.addEventListener('click', () => {
+        pool = pool.filter(p => p.id !== item.id);
+        renderList();
+        drawWheel();
+      });
+      row.appendChild(x);
+
+      listEl.appendChild(row);
+    });
+    entryCount.textContent = pool.length;
+  }
+
+  function renderResults(){
+    resultsList.innerHTML = '';
+    resultCount.textContent = results.length;
+    resultsEmpty.style.display = results.length ? 'none' : 'block';
+    results.slice().reverse().forEach(r => {
+      const div = document.createElement('div');
+      div.className = 'result-row';
+      div.innerHTML = `<span><span class="rank">#${r.rank}</span>${r.name}</span>`;
+      resultsList.appendChild(div);
+    });
+  }
+
+  // ---------- wheel drawing ----------
+  function drawWheel(){
+    const size = canvas.width;
+    const cx = size/2, cy = size/2, r = size/2 - 4;
+    ctx.clearRect(0,0,size,size);
+
+    if (pool.length === 0){
+      centerHint.style.display = 'none';
+      ctx.beginPath();
+      ctx.arc(cx,cy,r,0,Math.PI*2);
+      ctx.fillStyle = '#252233';
+      ctx.fill();
+      ctx.fillStyle = '#8d8aa0';
+      ctx.font = '600 16px Nunito';
+      ctx.textAlign = 'center';
+      ctx.fillText('No entries yet', cx, cy);
+      positionPointer();
+      return;
+    } else if (!spinning) {
+      centerHint.style.display = 'block';
+    }
+
+    const slice = (Math.PI*2) / pool.length;
+    const start = -Math.PI/2;
+    pool.forEach((item, i) => {
+      const a0 = start + i*slice;
+      const a1 = a0 + slice;
+      ctx.beginPath();
+      ctx.moveTo(cx,cy);
+      ctx.arc(cx,cy,r,a0,a1);
+      ctx.closePath();
+      ctx.fillStyle = COLORS[i % COLORS.length];
+      ctx.fill();
+      ctx.strokeStyle = '#1d1b29';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(cx,cy);
+      let mid = a0 + slice/2;
+      ctx.rotate(mid);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#2b2740';
+      ctx.font = '700 17px Nunito';
+      const label = item.name.length > 14 ? item.name.slice(0,13)+'…' : (item.name || '(empty)');
+      ctx.fillText(label, r - 16, 6);
+      ctx.restore();
+    });
+
+    // center hub
+    ctx.beginPath();
+    ctx.arc(cx,cy, 28, 0, Math.PI*2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    positionPointer();
+  }
+
+  // ---------- spin logic ----------
+  function pickWinner(){
+    const round = results.length + 1;
+    const forced = pool.filter(p => p.order === round);
+    if (forced.length > 0){
+      return forced[Math.floor(Math.random()*forced.length)];
+    }
+    const free = pool.filter(p => !p.order);
+    const candidates = free.length > 0 ? free : pool;
+    return candidates[Math.floor(Math.random()*candidates.length)];
+  }
+
+  function doSpin(){
+    if (spinning) return;
+    if (pool.length < 2){
+      alert('Add at least 2 names first.');
+      return;
+    }
+    spinning = true;
+    centerHint.style.display = 'none';
+
+    const winner = pickWinner();
+    const winnerIndex = pool.findIndex(p => p.id === winner.id);
+    const sliceDeg = 360 / pool.length;
+    const centerDeg = winnerIndex * sliceDeg + sliceDeg/2;
+    const pointerDeg = 90;
+
+    const extraSpins = 6 + Math.floor(Math.random()*3);
+    const desiredFinalMod = (pointerDeg - centerDeg + 360) % 360;
+    const currentMod = rotationAccum % 360;
+    const delta = extraSpins*360 + ((desiredFinalMod - currentMod + 360) % 360);
+    rotationAccum += delta;
+
+    canvas.style.transform = `rotate(${rotationAccum}deg)`;
+    pendingWinner = winner;
+
+    setTimeout(() => {
+      spinning = false;
+      showWinnerModal(winner, results.length + 1);
+    }, 4500);
+  }
+
+  canvas.addEventListener('click', doSpin);
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.key === 'Enter') doSpin();
+  });
+
+  function showWinnerModal(winner, rank){
+    modalName.textContent = winner.name;
+    modalRank.textContent = rank;
+    modalBg.classList.add('show');
+    fireConfetti();
+  }
+
+  // ---------- confetti ----------
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const cctx = confettiCanvas.getContext('2d');
+  const CONFETTI_COLORS = ['#8fd9b6','#8ec9e0','#b79ee0','#f0d879','#ef8e6a','#ffffff'];
+  let confettiParticles = [];
+  let confettiRAF = null;
+
+  function resizeConfettiCanvas(){
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeConfettiCanvas);
+  resizeConfettiCanvas();
+
+  function fireConfetti(){
+    const count = 160;
+    const now = Date.now();
+    confettiParticles = [];
+    for (let i = 0; i < count; i++){
+      confettiParticles.push({
+        x: Math.random() * confettiCanvas.width,
+        y: -20 - Math.random() * confettiCanvas.height * 0.4,
+        size: 5 + Math.random() * 6,
+        color: CONFETTI_COLORS[Math.floor(Math.random()*CONFETTI_COLORS.length)],
+        vy: 2.5 + Math.random() * 3.5,
+        vx: (Math.random() - 0.5) * 2.5,
+        rot: Math.random() * 360,
+        vr: (Math.random() - 0.5) * 12,
+        shape: Math.random() > 0.5 ? 'rect' : 'circle'
+      });
+    }
+    const duration = 3200;
+    const start = now;
+    if (confettiRAF) cancelAnimationFrame(confettiRAF);
+
+    function tick(){
+      const elapsed = Date.now() - start;
+      cctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+      confettiParticles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        cctx.save();
+        cctx.translate(p.x, p.y);
+        cctx.rotate(p.rot * Math.PI/180);
+        cctx.fillStyle = p.color;
+        if (p.shape === 'rect'){
+          cctx.fillRect(-p.size/2, -p.size/3, p.size, p.size*0.66);
+        } else {
+          cctx.beginPath();
+          cctx.arc(0,0,p.size/2,0,Math.PI*2);
+          cctx.fill();
+        }
+        cctx.restore();
+      });
+      if (elapsed < duration){
+        confettiRAF = requestAnimationFrame(tick);
+      } else {
+        cctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+    tick();
+  }
+
+  document.getElementById('removeBtn').addEventListener('click', () => {
+    finalizeResult(pendingWinner);
+    pool = pool.filter(p => p.id !== pendingWinner.id);
+    renderList();
+    drawWheel();
+    modalBg.classList.remove('show');
+  });
+
+  document.getElementById('keepBtn').addEventListener('click', () => {
+    finalizeResult(pendingWinner);
+    modalBg.classList.remove('show');
+  });
+
+  function finalizeResult(winner){
+    results.push({ rank: results.length+1, name: winner.name });
+    renderResults();
+  }
+
+  renderList();
+  renderResults();
+  drawWheel();
+</script>
+</body>
+</html>
