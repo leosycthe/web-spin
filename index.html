@@ -25,7 +25,7 @@
   *{box-sizing:border-box;}
   body{
     margin:0;
-    background:var(--bg);
+    background: linear-gradient(135deg, #121019 0%, #1c162e 50%, #111524 100%);
     color:var(--ink);
     font-family:'Nunito', system-ui, sans-serif;
     min-height:100vh;
@@ -78,6 +78,7 @@
     justify-content:center;
     padding:40px 20px;
     position:relative;
+    background: radial-gradient(circle at center, rgba(138, 111, 240, 0.16) 0%, rgba(18, 16, 25, 0) 65%);
   }
   .wheel-holder{
     position:relative;
@@ -89,7 +90,7 @@
     border-radius:50%;
     cursor:pointer;
     box-shadow:0 0 0 8px var(--panel-2), 0 20px 50px rgba(0,0,0,0.55);
-    transition: transform 4.4s cubic-bezier(.12,.72,.1,1);
+    /* transition diatur dinamis lewat JS saat doSpin() agar idle spin mulus */
   }
   .pointer{
     position:absolute;
@@ -411,11 +412,21 @@
 <script>
   const COLORS = ['#8fd9b6','#8ec9e0','#b79ee0','#f0d879'];
 
-  let pool = [];   // {id, name, order}  order = null or number
+  // dummy names for initial testing, can be removed later
   let idSeq = 1;
+  let pool = [
+    { id: idSeq++, name: 'Ali', order: null },
+    { id: idSeq++, name: 'Beatriz', order: null },
+    { id: idSeq++, name: 'Charles', order: null },
+    { id: idSeq++, name: 'Diya', order: null },
+    { id: idSeq++, name: 'Eric', order: null },
+    { id: idSeq++, name: 'Fatima', order: null }
+  ];
   let results = [];
   let rotationAccum = 0;
   let spinning = false;
+  let isIdle = true; // Status putar pelan awal
+  let idleRAF = null;
   let pendingWinner = null;
 
   const canvas = document.getElementById('wheelCanvas');
@@ -436,13 +447,33 @@
   function positionPointer(){
     const w = canvas.offsetWidth;
     const h = canvas.offsetHeight;
-    // tip of the svg triangle sits at x=2 out of 44 width -> overlap a bit into the rim
     pointerEl.style.left = (canvas.offsetLeft + w - 10) + 'px';
     pointerEl.style.top = (canvas.offsetTop + h/2) + 'px';
   }
   window.addEventListener('load', positionPointer);
   window.addEventListener('resize', positionPointer);
   positionPointer();
+
+  // ---------- iddle animation ----------
+  function startIdleSpin(){
+    if (idleRAF) cancelAnimationFrame(idleRAF);
+    function tick(){
+      if (!isIdle || spinning) return;
+      rotationAccum = (rotationAccum + 0.15) % 360; // Ubah angka 0.15 untuk atur kecepatan putar
+      canvas.style.transition = 'none';
+      canvas.style.transform = `rotate(${rotationAccum}deg)`;
+      idleRAF = requestAnimationFrame(tick);
+    }
+    tick();
+  }
+
+  function stopIdleSpin(){
+    isIdle = false;
+    if (idleRAF) {
+      cancelAnimationFrame(idleRAF);
+      idleRAF = null;
+    }
+  }
 
   // ---------- tabs ----------
   document.querySelectorAll('.tab').forEach(tab => {
@@ -477,7 +508,6 @@
     return { name: clean.trim(), order };
   }
 
-  // Hide a trailing digit the instant it's typed in the paste box, not just on Add.
   namesInput.addEventListener('input', (e) => {
     const val = e.target.value;
     const cursorPos = e.target.selectionStart;
@@ -493,7 +523,6 @@
     }
   });
 
-  // Auto-scroll for mobile
   namesInput.addEventListener('focus', () => {
     setTimeout(() => {
       namesInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -684,6 +713,7 @@
       alert('Add at least 2 names first.');
       return;
     }
+    stopIdleSpin(); // Hentikan putaran pelan saat user mulai spin
     spinning = true;
     centerHint.style.display = 'none';
 
@@ -699,6 +729,9 @@
     const delta = extraSpins*360 + ((desiredFinalMod - currentMod + 360) % 360);
     rotationAccum += delta;
 
+    // Force reflow for browser
+    void canvas.offsetWidth;
+    canvas.style.transition = 'transform 4.4s cubic-bezier(.12,.72,.1,1)';
     canvas.style.transform = `rotate(${rotationAccum}deg)`;
     pendingWinner = winner;
 
@@ -805,6 +838,7 @@
   renderList();
   renderResults();
   drawWheel();
+  startIdleSpin();
 </script>
 </body>
 </html>
